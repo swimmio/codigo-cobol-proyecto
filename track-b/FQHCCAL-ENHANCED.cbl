@@ -1,158 +1,5 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID.        FQHCCAL.
-      *AUTHOR.            CMS.
-      *REMARKS.           CMS.
-
-      ******************************************************************
-      ******************************************************************
-      ***                                                            ***
-      **                                                              **
-      **          FEDERALLY QUALIFIED HEALTH CENTER (FQHC)            **
-      **             PROSPECTIVE PAYMENT SYSTEM PRICER                **
-      **        --------------------------------------------          **
-      **                                                              **
-      **   THIS PROGRAM IS DESIGNED TO PRICE FQHC CLAIMS ACCORDING    **
-      **   TO THE PAYMENT POLICY ESTABLISHED BY THE CENTERS FOR       **
-      **   MEDICARE AND MEDICAID SERVICES (CMS).                      **
-      **                                                              **
-      ***                                                            ***
-      ******************************************************************
-      ******************************************************************
-
-
-
-      ******************************************************************
-      *                                                                *
-      *                     FQHC PRICER CHANGE LOG                     *
-      *                                                                *
-      ******************************************************************
-      *                                                                *
-      * 05/02/2014 - CREATE BETA VERSION OF FQHC PRICER                *
-      * 2014.B       IMPLEMENTATION WILL BE OCTOBER 1, 2014            *
-      *                                                                *
-      * 07/31/2014 - CREATE FIRST PRODUCTION VERSION OF FQHC PRICER    *
-      * 2014.0       IMPLEMENTATION WILL BE OCTOBER 1, 2014            *
-      *            - UPDATE W-STORAGE-REF AND CAL-VERSION              *
-      *            - CHANGE REFERENCES TO "PER-DIEM" TO "ENCOUNTER"    *
-      *              TO MATCH TERMINOLOGY IN POLICY AND IOCE SPECS     *
-      *                                                                *
-      * 10/22/2015 - ADDED THE GRANDFATHERED TRIBAL FQHC (GFTF) PRICER *
-      * 2016.0       PAYMENT                                           *
-      *                                                                *
-      * 12/08/2015 - REVISED LOGIC TO FLAG GFTF CLAIMS FOR THE CLAIM   *
-      * 2016.1       LEVEL RATE ASSIGNMENTS (INSTEAD OF ASSIGNING      *
-      *              THESE BASED ON THE LINE PAYMENT INDICATOR VALUE)  *
-      *                                                                *
-      * 03/15/2018 - ADDED HCPCS VALIDATION, GEOGRAPHIC ADJUSTMENT    *
-      * 2018.1       SUBROUTINE CALL, AND CALCULATION FACTOR COPYBOOK *
-      *            - ADDED RATE DETAIL REDEFINES FOR AUDIT LOGGING    *
-      *            - ADDED ERROR RECOVERY SECTION                     *
-      *                                                                *
-      ******************************************************************
-
-
-
-      ******************************************************************
-      *                                                                *
-      *                    FQHC PRICER RETURN CODES                    *
-      *                                                                *
-      ******************************************************************
-      *                                                                *
-      *----------------------------------------------------------------*
-      * CLAIM LEVEL RETURN CODES                                       *
-      * (O-CLM-RETURN-CODE, HC-CLM-RETURN-CODE)                        *
-      *----------------------------------------------------------------*
-      *                                                                *
-      *                                                                *
-      * 01 - CLAIM PROCESSED                                           *
-      *                                                                *
-      * 02 - CLAIM NOT PROCESSED - SERVICE FROM DATE NOT NUMERIC OR    *
-      *      LESS THAN THE FQHC PPS START DATE                         *
-      *                                                                *
-      *                                                                *
-      *----------------------------------------------------------------*
-      * LINE LEVEL RETURN CODES                                        *
-      * (O-LITEM-RETURN-CODE, HL-LITEM-RETURN-CODE)                    *
-      *----------------------------------------------------------------*
-      *                                                                *
-      *                                                                *
-      * LINE PROCESSED SUCCESSFULLY                                    *
-      * ---------------------------                                    *
-      *                                                                *
-      * 01 - LINE PROCESSED - PAYMENT BASED ON PPS RATE                *
-      *                                                                *
-      * 02 - LINE PROCESSED - PAYMENT BASED ON PROVIDER SUBMITTED      *
-      *      CHARGES                                                   *
-      *                                                                *
-      * 03 - LINE PROCESSED - PAYMENT BASED ON PPS RATE, PREVENTIVE    *
-      *      SERVICE(S) PRESENT                                        *
-      *                                                                *
-      * 04 - LINE PROCESSED - PAYMENT BASED ON PROVIDER SUBMITTED      *
-      *      CHARGES, PREVENTIVE SERVICE(S) PRESENT                    *
-      *                                                                *
-      * 05 - LINE PROCESSED - PAYMENT BASED ON PPS RATE WITH ADD-ON    *
-      *      PAYMENT                                                   *
-      *                                                                *
-      * 06 - LINE PROCESSED - SUPPLEMENTAL MA PAYMENT APPLIED          *
-      *                                                                *
-      * 07 - LINE PROCESSED - SUPPLEMENTAL MA PAYMENT NOT APPLIED      *
-      *                                                                *
-      * 08 - LINE PROCESSED - INFORMATIONAL ONLY                       *
-      *                                                                *
-      * 09 - LINE PROCESSED - PAYMENT NOT APPLIED; PAYMENT APPLIED TO  *
-      *      ANOTHER LINE                                              *
-      *                                                                *
-      *                                                                *
-      * LINE NOT PROCESSED BECAUSE OF IOCE FLAG VALUE                  *
-      * ---------------------------------------------                  *
-      *                                                                *
-      * 10 - LINE PROCESSING DISCONTINUED - PAYMENT METHOD FLAG        *
-      *      INVALID FOR FQHC PRICER                                   *
-      *                                                                *
-      * 11 - LINE PROCESSING DISCONTINUED - PAYMENT INDICATOR INVALID  *
-      *      FOR FQHC PRICER                                           *
-      *                                                                *
-      * 12 - LINE PROCESSING DISCONTINUED - COMPOSITE ADJUSTMENT FLAG  *
-      *      INVALID FOR THE FQHC PRICER                               *
-      *                                                                *
-      * 13 - LINE PROCESSING DISCONTINUED - PACKAGING FLAG INVALID FOR *
-      *      FQHC PRICER                                               *
-      *                                                                *
-      * 14 - LINE PROCESSING DISCONTINUED - LINE ITEM DENIAL OR        *
-      *      REJECTION FLAG INVALID FOR THE FQHC PRICER                *
-      *                                                                *
-      * 15 - LINE PROCESSING DISCONTINUED - LINE ITEM ACTION FLAG      *
-      *      INVALID FOR FQHC PRICER                                   *
-      *                                                                *
-      *                                                                *
-      * LINE NOT PROCESSED BECAUSE OF FISS VALUE                       *
-      * ----------------------------------------                       *
-      *                                                                *
-      * 17 - LINE PROCESSING DISCONTINUED - MA PLAN AMOUNT EQUAL TO    *
-      *      ZERO                                                      *
-      *                                                                *
-      *                                                                *
-      * LINE NOT PROCESSED BECAUSE OF PRICER VALUE                     *
-      * ------------------------------------------                     *
-      *                                                                *
-      * 18 - LINE PROCESSING DISCONTINUED - NO EFFECTIVE BASE RATE     *
-      *                                                                *
-      * 19 - LINE PROCESSING DISCONTINUED - NO EFFECTIVE GAF           *
-      *                                                                *
-      * 20 - LINE PROCESSING DISCONTINUED - NO EFFECTIVE ADD-ON RATE   *
-      *                                                                *
-      * 21 - LINE PROCESSED - PAYMENT BASED ON GRANDFATHERED TRIBAL    *
-      *      FQHC (GFTF) PAYMENT                                       *
-      *                                                                *
-      * 22 - LINE PROCESSED - PAYMENT BASED ON GRANDFATHERED TRIBAL    *
-      *      FQHC (GFTF) SUBMITTED CHARGES                             *
-      *                                                                *
-      * 25 - LINE PROCESSING DISCONTINUED - HCPCS CODE INVALID FOR    *
-      *      FQHC PRICER                                               *
-      *                                                                *
-      *                                                                *
-      ******************************************************************
-
 
 
        DATE-COMPILED.
@@ -168,125 +15,28 @@
 
        WORKING-STORAGE SECTION.
 
-      ***************************************************************
-      *   FQHC PRICER VERSION NUMBER (YYYY.V - YEAR.VERSION)        *
-      *-------------------------------------------------------------*
-      *   UPDATE FOR EVERY NEW RELEASE                              *
-      ***************************************************************
        01  W-STORAGE-REF                  PIC X(44)  VALUE
            'FQHCV2016.1 - W O R K I N G   S T O R A G E'.
 
 
-      ***************************************************************
-      *   FQHC PRICER CALCULATION SECTION VERSION                   *
-      *-------------------------------------------------------------*
-      *   UPDATE EVERY RELEASE (YYYY.V)                             *
-      ***************************************************************
        01  CAL-VERSION                    PIC X(07)  VALUE 'C2018.1'.
 
 
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **                       COPYBOOKS                           **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
-      *                                                             *
-      *   1) GEOGRAPHIC ADJUSTMENT FACTOR (GAF) HISTORY TABLE       *
-      *   2) FQHC BASE RATE HISTORY TABLE                           *
-      *   3) ADD-ON RATE HISTORY TABLE                              *
-      *   4) GRANDFATHERED TRIBAL FQHC (GFTF) RATE HISTORY TABLE    *
-      *   5) CALCULATION FACTORS (COPYCALC WITH REPLACING)          *
-      *                                                             *
-      ***************************************************************
-
-
-      ***************************************************************
-      *   GEOGRAPHIC ADJUSTMENT FACTOR (GAF) HISTORY TABLE          *
-      *-------------------------------------------------------------*
-      *   HISTORY TABLE IS UPDATED WHEN PHYSICIAN FEE SCHEDULE      *
-      *   GPCI VALUES CHANGE; USUALLY IN JANUARY.                   *
-      *   (FIRST RATE EFFECTIVE 10/01/2014)                         *
-      *   TABLE NAME REMAINS THE SAME FOR ALL RELEASES.             *
-      *   SORTED BY CARRIER-LOCALITY AND EFFECTIVE DATE.            *
-      ***************************************************************
-      ****** GAF-INDX   ******************************
        COPY COPYGAF.
 
 
-      ***************************************************************
-      *   FQHC BASE RATE HISTORY TABLE                              *
-      *-------------------------------------------------------------*
-      *   HISTORY TABLE IS UPDATED WHEN BASE RATE CHANGES;          *
-      *   USUALLY IN JANUARY.                                       *
-      *   (FIRST RATE EFFECTIVE 10/01/2014)                         *
-      *   TABLE NAME REMAINS THE SAME FOR ALL RELEASES.             *
-      *   SORTED BY EFFECTIVE DATE.                                 *
-      ***************************************************************
-      ****** BASE-INDX   ******************************
        COPY COPYBASE.
 
 
-      ***************************************************************
-      *   ADD-ON RATE HISTORY TABLE                                 *
-      *-------------------------------------------------------------*
-      *   HISTORY TABLE IS UPDATED WHEN ADD-ON RATE CHANGES.        *
-      *   (FIRST RATE EFFECTIVE 10/01/2014)                         *
-      *   TABLE NAME REMAINS THE SAME FOR ALL RELEASES.             *
-      *   SORTED BY EFFECTIVE DATE.                                 *
-      ***************************************************************
-      ****** ADD-INDX   ******************************
        COPY COPYADD.
 
 
-      ***************************************************************
-      *   GRANDFATHERED TRIBAL FQHC (GFTF) RATE HISTORY TABLE       *
-      *-------------------------------------------------------------*
-      *   HISTORY TABLE IS UPDATED WHEN GFTF RATE CHANGES.          *
-      *   (FIRST RATE EFFECTIVE 01/01/2016)                         *
-      *   TABLE NAME REMAINS THE SAME FOR ALL RELEASES.             *
-      *   SORTED BY EFFECTIVE DATE.                                 *
-      ***************************************************************
-      ****** GFTF-INDX   *****************************
        COPY COPYGFTF.
 
 
-      ***************************************************************
-      *   CALCULATION FACTORS COPYBOOK                              *
-      *-------------------------------------------------------------*
-      *   PROVIDES RURAL/URBAN ADJUSTMENT FACTORS AND THRESHOLD     *
-      *   VALUES FOR PAYMENT CALCULATION.  REPLACING CLAUSE          *
-      *   QUALIFIES ALL FIELD NAMES WITH FQHC-CALC PREFIX.         *
-      ***************************************************************
        COPY COPYCALC REPLACING ==CALC== BY ==FQHC-CALC==.
 
 
-
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **               WORKING-STORAGE DATA TABLES                 **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
-      *                                                             *
-      *   NONE AT THIS TIME                                         *
-      *                                                             *
-      ***************************************************************
-
-
-
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **               MISCELLANEOUS WORK VARIABLES                **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
        01  WORK-AREA.
            05  PROGRAM-CONSTANTS.
                10  W-FQHC-PPS-START-DATE  PIC 9(08) VALUE 20141001.
@@ -297,74 +47,34 @@
                10  GAF-INDX2              PIC S9(07) COMP-3  VALUE ZERO.
 
 
-      ***************************************************************
-      *   RATE DETAIL STRUCTURE WITH REDEFINES                      *
-      *-------------------------------------------------------------*
-      *   W-RATE-DETAIL HOLDS THE CURRENT EFFECTIVE RATE INFO FOR   *
-      *   STRUCTURED FIELD ACCESS.  W-RATE-FLAT REDEFINES IT AS A   *
-      *   FLAT ALPHANUMERIC BUFFER FOR AUDIT LOG STRING OPERATIONS  *
-      *   AND EXTERNAL SUBROUTINE CALL INTERFACE.                   *
-      ***************************************************************
        01  W-RATE-DETAIL.
            05  W-RATE-EFF-DATE            PIC 9(8).
            05  W-RATE-AMOUNT              PIC 9(5)V9(2).
            05  W-RATE-ADJ-FACTOR          PIC 9(1)V9(4).
        01  W-RATE-FLAT REDEFINES W-RATE-DETAIL PIC X(20).
 
-      ***************************************************************
-      *   AUDIT LOG WORK AREA FOR RATE DETAIL FLAT BUFFER           *
-      ***************************************************************
        01  W-AUDIT-LOG-LINE               PIC X(80).
        01  W-AUDIT-LABEL                  PIC X(15)
                                           VALUE 'RATE-EFF:'.
 
-      ***************************************************************
-      *   DYNAMIC CALL PROGRAM NAME FOR GEOGRAPHIC ADJUSTMENT       *
-      *-------------------------------------------------------------*
-      *   FQHCADJ APPLIES PROVIDER-SPECIFIC GEOGRAPHIC AND VOLUME   *
-      *   ADJUSTMENTS TO THE COMPUTED PPS RATE.                     *
-      ***************************************************************
        01  WS-CALC-PROGRAM                PIC X(8).
 
-      ***************************************************************
-      *   ERROR RECOVERY WORK VARIABLES                             *
-      ***************************************************************
        01  WS-ERROR-COUNT                 PIC 9(5)   VALUE ZERO.
        01  WS-ERROR-TYPE                  PIC X(1)   VALUE SPACES.
            88  WS-VALIDATION-ERROR        VALUE 'V'.
            88  WS-RATE-ERROR              VALUE 'R'.
            88  WS-SYSTEM-ERROR            VALUE 'E'.
 
-      ***************************************************************
-      *   HCPCS VALIDATION WORK VARIABLES                           *
-      ***************************************************************
        01  WS-HCPCS-VALID-FLAG            PIC X(1)   VALUE 'N'.
            88  WS-HCPCS-IS-VALID          VALUE 'Y'.
            88  WS-HCPCS-IS-INVALID        VALUE 'N'.
 
 
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **    WORKING STORAGE "HOLD" VARIABLES FOR CALCULATIONS      **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
        01  HOLD-VARIABLES.
 
 
-      ***************************************************************
-      ***                                                         ***
-      **   BELOW ARE THE VARIABLES THAT WILL BE HELD FOR CLAIM     **
-      **                       LEVEL PROCESSING                    **
-      ***                                                         ***
-      ***************************************************************
            05  HOLD-CLAIM-LEVEL-ITEMS.
 
-      *-------------------------------------------------------------*
-      * HC-CLAIM-O IS THE HOLD AREA FOR O-CLAIM-LEVEL-OUTPUT        *
-      *-------------------------------------------------------------*
                10  HC-CLAIM-O.
                    15  HC-CALC-VERS          PIC X(07).
                    15  HC-TOT-CLM-PYMT       PIC 9(09)V99.
@@ -374,47 +84,26 @@
 
                10  HC-TOT-CLM-REIM           PIC 9(09)V99.
 
-      *-------------------------------------------------------------*
-      * MISC. CLAIM LEVEL VARIABLES                                 *
-      *-------------------------------------------------------------*
                10  HC-MA-CLAIM-FLAG          PIC X.
                    88  MA-CLAIM                VALUE 'Y'.
                10  HC-GFTF-CLAIM-FLAG        PIC X.
                    88  GFTF-CLAIM              VALUE 'Y'.
 
 
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **   BELOW ARE THE VARIABLES THAT WILL BE HELD FOR LINE      **
-      **                      LEVEL PROCESSING                     **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
            05  HOLD-LINE-LEVEL-ITEMS.
 
-      *-------------------------------------------------------------*
-      * HL-LINE-O IS THE HOLD AREA FOR O-LINE-LEVEL-OUTPUT          *
-      *-------------------------------------------------------------*
                10  HL-LINE-O.
                    15  HL-LITEM-PYMT         PIC 9(09)V99.
                    15  HL-LITEM-ADD-ON-PYMT  PIC 9(09)V99.
                    15  HL-LITEM-COIN         PIC 9(09)V99.
                    15  HL-LITEM-RETURN-CODE  PIC 9(02).
 
-      *-------------------------------------------------------------*
-      * VARIABLES THAT HOLD CALCULATED VALUES FOR EACH LINE         *
-      *-------------------------------------------------------------*
                10  HL-LITEM-REIM             PIC 9(09)V99.
                10  HL-PPS-RATE               PIC 9(09)V99.
                10  HL-PPS-RATE-PRE-ADD-ON    PIC 9(09)V99.
                10  HL-MEDICARE-APPROVED-AMT  PIC 9(09)V99.
                10  HL-BASE-COIN-AMT          PIC 9(09)V99.
 
-      *-------------------------------------------------------------*
-      * HL-SERVICE-LINE IS THE HOLD AREA FOR I-SERVICE-LINE         *
-      *-------------------------------------------------------------*
                10  HL-SERVICE-LINE.
                    15  HL-LINE-LEVEL-INPUT.
                        20  HL-HCPCS               PIC X(05).
@@ -468,9 +157,6 @@
                            88  MENTAL-LINE       VALUE '02'.
                            88  MOD59-LINE        VALUE '03'.
 
-      *-------------------------------------------------------------*
-      * HL-DAY-SUMMARY IS THE HOLD AREA FOR W-DAY-SUM-ENTRY         *
-      *-------------------------------------------------------------*
                10  HL-DAY-SUMMARY.
                    15  HL-DS-DATE                       PIC 9(08).
                    15  HL-DS-BASE-PMT-RATE              PIC 9(05)V99.
@@ -492,31 +178,6 @@
                        88  PREVENTIVE-LINE-PRESENT          VALUE 'Y'.
 
 
-
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **     WORKING-STORAGE TABLES TO BE POPULATED IN PROGRAM     **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
-      *                                                             *
-      *   1) DAY SUMMARY TABLE                                      *
-      *                                                             *
-      ***************************************************************
-
-
-      ***************************************************************
-      *   BELOW IS THE LAY-UP TABLE FOR THE DAILY SUMMARY OF        *
-      *   SERVICES, CHARGES, AND RATES ON THE CLAIM.                *
-      *                                                             *
-      *   THIS TABLE HOLDS A RECORD FOR EACH DATE OF SERVICE ON THE *
-      *   CLAIM.  THE INFORMATION IS USED TO CALCULATE PAYMENT FOR  *
-      *   THE PAID LINE(S) WITH A CORRESPONDING SERVICE DATE.       *
-      *                                                             *
-      ***************************************************************
-      ****** W-DS-INDX *******************************
-
        01  W-DAY-SUM-MAX                   PIC S9(07)  COMP-3 VALUE +0.
        01  W-DAY-SUM-TBL.
            05  W-DAY-SUM-ENTRY OCCURS 0 TO 450 TIMES
@@ -537,32 +198,9 @@
                10 W-DS-PREVENTIVE-LINE-FLAG         PIC X.
 
 
-
-
        LINKAGE SECTION.
 
 
-      ***************************************************************
-      ***************************************************************
-      ***                                                         ***
-      **         LINKAGE SECTION INPUT AND OUTPUT RECORDS          **
-      ***                                                         ***
-      ***************************************************************
-      ***************************************************************
-      *                                                             *
-      *   1) INPUT RECORD FROM CONTRACTOR                           *
-      *   2) OUTPUT RECORD TO CONTRACTOR                            *
-      *                                                             *
-      ***************************************************************
-
-
-      ***************************************************************
-      *  INPUT RECORD FROM THE CONTRACTOR                           *
-      *-------------------------------------------------------------*
-      * BELOW ARE THE VARIABLES THAT WILL BE PASSED TO PRICER FROM  *
-      * THE CONTRACTOR (INCLUDES ITEMS FROM THE CLAIM AND IOCE;     *
-      * CLAIM LEVEL AND LINE LEVEL VARIABLES)                       *
-      ***************************************************************
        01  INPUT-RECORD.
            05  I-CLAIM-LEVEL-INPUT.
                10  I-PROVIDER-NUMBER          PIC X(06).
@@ -600,13 +238,6 @@
                    15  I-COMP-ADJ-FLAG        PIC X(02).
 
 
-
-      ***************************************************************
-      *  OUTPUT RECORD TO THE CONTRACTOR                            *
-      *-------------------------------------------------------------*
-      *   BELOW ARE THE VARIABLES THAT WILL BE PASSED BACK TO THE   *
-      *   CONTRACTOR ASSOCIATED WITH THE BILL BEING PROCESSED       *
-      ***************************************************************
        01  OUTPUT-RECORD.
            05  O-CLAIM-LEVEL-OUTPUT.
                10  O-CALC-VERS                PIC X(07).
@@ -622,46 +253,17 @@
                10  O-LITEM-RETURN-CODE        PIC 9(02).
 
 
-
-
-      ******************************************************************
-      ******************************************************************
-      ***                                                            ***
-      **                                                              **
-      **          FEDERALLY QUALIFIED HEALTH CENTER (FQHC)            **
-      **             PROSPECTIVE PAYMENT SYSTEM PRICER                **
-      **        --------------------------------------------          **
-      **                 PROCEDURE DIVISION START                     **
-      **                                                              **
-      ***                                                            ***
-      ******************************************************************
-      ******************************************************************
-
        PROCEDURE DIVISION  USING INPUT-RECORD
                                  OUTPUT-RECORD.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *    CHECK CLAIM SERVICE FROM DATE AND DETERMINE WHETHER         *
-      *    TO PROCESS CLAIM OR NOT BASED ON THE DATE;                  *
-      *    RETURN TO CALLING PROGRAM                                   *
-      *                                                                *
-      ******************************************************************
        0000-MAIN-CONTROL.
 
 
-      *----------------------------------------------------------------*
-      * INITIALIZE WORKING STORAGE HOLD AREAS AND OUTPUT RECORD        *
-      *----------------------------------------------------------------*
              PERFORM 1000-INITIALIZE-ALL
                 THRU 1000-INITIALIZE-ALL-EXIT.
 
 
-      *----------------------------------------------------------------*
-      * CLAIM FROM DATE IS VALID; PROCESS THE CLAIM                    *
-      *----------------------------------------------------------------*
               IF I-SRVC-FROM-DATE NUMERIC AND
                  I-SRVC-FROM-DATE >= W-FQHC-PPS-START-DATE
                  MOVE 01 TO O-CLM-RETURN-CODE
@@ -670,56 +272,31 @@
                     THRU 2000-PROCESS-CLAIM-EXIT
 
 
-      *----------------------------------------------------------------*
-      * CLAIM FROM DATE IS INVALID; DO NOT PROCESS THE CLAIM           *
-      *----------------------------------------------------------------*
               ELSE
                  MOVE 02 TO O-CLM-RETURN-CODE
               END-IF.
 
 
-      *----------------------------------------------------------------*
-      * RETURN TO CALLING PROGRAM                                      *
-      *----------------------------------------------------------------*
               GOBACK.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * INITIALIZE WORKING STORAGE HOLD AREAS AND OUTPUT RECORD TO     *
-      * BE PASSED BACK TO THE STANDARD SYSTEMS                         *
-      *                                                                *
-      ******************************************************************
        1000-INITIALIZE-ALL.
 
 
-      *----------------------------------------------------------------*
-      * INITIALIZE VARIABLES FOR THE NEW CLAIM                         *
-      *----------------------------------------------------------------*
              INITIALIZE HOLD-VARIABLES
                         O-CLAIM-LEVEL-OUTPUT.
 
-      *----------------------------------------------------------------*
-      * INITIALIZE RATE DETAIL HOLD AREA AND ERROR COUNTERS            *
-      *----------------------------------------------------------------*
              INITIALIZE W-RATE-DETAIL.
              MOVE ZERO TO WS-ERROR-COUNT.
              MOVE SPACES TO WS-ERROR-TYPE.
              MOVE 'N' TO WS-HCPCS-VALID-FLAG.
 
-      *----------------------------------------------------------------*
-      * INITIALIZE CALCULATION FACTOR VARIABLES FROM COPYBOOK          *
-      *----------------------------------------------------------------*
              MOVE 1.0000 TO FQHC-CALC-RURAL-ADJ.
              MOVE 1.0000 TO FQHC-CALC-URBAN-ADJ.
              MOVE 00250.00 TO FQHC-CALC-THRESHOLD.
              SET FQHC-CALC-OVERRIDE-OFF TO TRUE.
 
 
-      *----------------------------------------------------------------*
-      * INITIALIZE TABLES FOR THE NEW CLAIM                            *
-      *----------------------------------------------------------------*
              PERFORM VARYING LN-SUB FROM 1 BY 1
                UNTIL LN-SUB > 450
                      INITIALIZE O-LINE-LEVEL-OUTPUT (LN-SUB)
@@ -727,9 +304,6 @@
              END-PERFORM.
 
 
-      *----------------------------------------------------------------*
-      * MOVE CALCULATION (PRICER) VERSION TO OUTPUT & HOLD RECORDS     *
-      *----------------------------------------------------------------*
              MOVE CAL-VERSION TO O-CALC-VERS
                                  HC-CALC-VERS.
 
@@ -737,51 +311,18 @@
            EXIT.
 
 
-
-
-      ******************************************************************
-      *                                                                *
-      *                 FQHC CLAIM PROCESSING OVERVIEW                 *
-      *                 ------------------------------                 *
-      *                                                                *
-      *  1. VALIDATE EVERY LINE & COLLECT INFORMATION FOR EACH DAY     *
-      *  2. CALCULATE PAYMENT FOR PAID LINES & ACCUMULATE CLAIM TOTALS *
-      *  3. SEND CLAIM RESULTS TO OUTPUT                               *
-      *                                                                *
-      ******************************************************************
-
-
        2000-PROCESS-CLAIM.
 
 
-      *----------------------------------------------------------------*
-      *                                                                *
-      *   STEP 1 - LOOP THROUGH ALL CLAIM LINES: VALIDATE LINES,       *
-      *   ------   GET RATES, AND POPULATE DAY SUMMARY TABLE           *
-      *                                                                *
-      *----------------------------------------------------------------*
              PERFORM 3000-VALIDATE-LINE
                 THRU 3000-VALIDATE-LINE-EXIT
                   VARYING LN-SUB FROM 1 BY 1
                     UNTIL LN-SUB > I-SRVC-LINE-CNT.
 
-      *----------------------------------------------------------------*
-      *   ASSIGN LATEST EFFECTIVE GAF AS CLAIM GAF                     *
-      *----------------------------------------------------------------*
              SET W-DS-INDX TO W-DAY-SUM-MAX.
              MOVE W-DS-GAF (W-DS-INDX) TO HC-GEO-ADJ-FACT.
 
 
-      *----------------------------------------------------------------*
-      *                                                                *
-      *   STEP 2 - LOOP THROUGH ALL CLAIM LINES                        *
-      *   ------   (IF THE DAY SUMMARY TABLE HAS AT LEAST ONE RECORD)  *
-      *            - PAID LINES: CALCULATE PAYMENT, COINSURANCE;       *
-      *              ACCUMULATE CLAIM TOTALS, SET RETURN CODE, MOVE    *
-      *              LINE INFO. TO OUTPUT RECORD                       *
-      *            - NON-PAID LINES: SET APPROPRIATE RETURN CODE       *
-      *                                                                *
-      *----------------------------------------------------------------*
              IF W-DAY-SUM-MAX > 0
                 PERFORM 4000-PROCESS-LINE
                    THRU 4000-PROCESS-LINE-EXIT
@@ -789,12 +330,6 @@
                        UNTIL LN-SUB > I-SRVC-LINE-CNT.
 
 
-      *---------------------------------------------------------------*
-      *                                                               *
-      *   STEP 3 - MOVE CLAIM LEVEL DATA TO OUTPUT RECORD             *
-      *   ------                                                      *
-      *                                                               *
-      *---------------------------------------------------------------*
              PERFORM 5000-END-PRICE-RTN
                 THRU 5000-END-PRICE-RTN-EXIT.
 
@@ -802,40 +337,11 @@
            EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  VALIDATE CLAIM LINES:                                         *
-      *    - GRANDFATHERED TRIBAL FQHC CLAIM FROM DATE EDIT            *
-      *    - MEDICARE ADVANTAGE (MA) LINE EDIT                         *
-      *    - IOCE FLAG VALUES                                          *
-      *    - HCPCS CODE VALIDITY                                       *
-      *    * NOTE: RETURN CODES THAT INDICATE LINE NOT PROCESSED       *
-      *            ARE PASSED DIRECTLY TO THE OUTPUT RECORD            *
-      *            BECAUSE THE HOLD AREA WILL NOT BE USED              *
-      *                                                                *
-      *  GET RATES FOR THE LINE'S DATE OF SERVICE:                     *
-      *    - BASE RATE                                                 *
-      *    - GEOGRAPHIC ADJUSTMENT FACTOR (GAF)                        *
-      *    - ADD-ON RATE                                               *
-      *    - GRANDFATHERED TRIBAL FQHC (GFTF) RATE                     *
-      *                                                                *
-      *  UPDATE DAY SUMMARY TABLE USING LINE'S INFORMATION             *
-      *                                                                *
-      ******************************************************************
        3000-VALIDATE-LINE.
 
-      *----------------------------------------------------------------*
-      *  MOVE SERVICE LINE INPUT RECORD TO WORKING STORAGE HOLD AREA   *
-      *  (TO PROCESS LINE USING CONDITIONS AND WITHOUT SUBSCRIPTS)     *
-      *----------------------------------------------------------------*
              MOVE I-SERVICE-LINE (LN-SUB) TO HL-SERVICE-LINE.
 
 
-      *----------------------------------------------------------------*
-      *  DETERMINE IF CLAIM IS FROM A GRANDFATHERED TRIBAL FQHC (GFTF) *
-      *  - STOP PROCESSING IF FROM DATE IS BEFORE START OF GFTF PPS    *
-      *----------------------------------------------------------------*
              IF PAID-GFTF
                 SET GFTF-CLAIM TO TRUE
                 IF I-SRVC-FROM-DATE < W-GFTF-PPS-START-DATE
@@ -846,10 +352,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      *  CHECK MEDICARE ADVANTAGE (MA) STATUS AND VALIDATE             *
-      *  MA PLAN AMOUNT MUST BE GREATER THAN ZERO FOR MA CLAIMS       *
-      *----------------------------------------------------------------*
              IF MA-CLAIM-REV
                 IF I-MA-PLAN-AMT > 0
                    SET MA-CLAIM TO TRUE
@@ -862,9 +364,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * CHECK LINE IOCE FLAG VALUES FOR VALIDITY                       *
-      *----------------------------------------------------------------*
              PERFORM 3100-CHECK-IOCE-FLAGS
                 THRU 3100-CHECK-IOCE-FLAGS-EXIT.
 
@@ -875,10 +374,6 @@
                 GO TO 3000-VALIDATE-LINE-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *  VALIDATE HCPCS CODE FOR THE SERVICE LINE                      *
-      *  ENSURE CODE IS A RECOGNIZED FQHC VISIT TYPE                  *
-      *----------------------------------------------------------------*
              PERFORM 3600-VALIDATE-HCPCS
                 THRU 3699-VALIDATE-HCPCS-EXIT.
 
@@ -888,10 +383,6 @@
                 GO TO 3000-VALIDATE-LINE-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *  FOR GRANDFATHERED TRIBAL FQHCS (GFTF) ONLY:                   *
-      *  - GET GFTF RATE TO BE USED FOR THE LINE'S DATE OF SERVICE     *
-      *----------------------------------------------------------------*
              IF GFTF-CLAIM
                 SET GFTF-INDX TO 1
                 PERFORM 3220-GET-GFTF-PMT-RATE
@@ -901,10 +392,6 @@
                          (GFTF-EFFDATE (GFTF-INDX) > HL-LINE-SRVC-DATE)
 
 
-      *----------------------------------------------------------------*
-      *  FOR ALL OTHER FQHCS (NON-GFTF):                               *
-      *  - GET BASE RATE TO BE USED FOR THE LINE'S DATE OF SERVICE     *
-      *----------------------------------------------------------------*
              ELSE
                 SET BASE-INDX TO 1
                 PERFORM 3200-GET-BASE-PMT-RATE
@@ -921,10 +408,6 @@
                 GO TO 3000-VALIDATE-LINE-EXIT.
 
 
-
-      *----------------------------------------------------------------*
-      *  GET ADD-ON FACTOR TO BE USED FOR THE LINE'S DATE OF SERVICE   *
-      *----------------------------------------------------------------*
              IF GFTF-CLAIM
                 MOVE 1 TO HL-DS-ADD-ON-PMT-RATE
              ELSE
@@ -942,10 +425,6 @@
                 GO TO 3000-VALIDATE-LINE-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *  GET GEOGRAPHIC ADJUSTMENT FACTOR (GAF) TO BE USED FOR THE     *
-      *  LINE'S DATE OF SERVICE                                        *
-      *----------------------------------------------------------------*
              IF GFTF-CLAIM
                 MOVE 1 TO HL-DS-GAF
              ELSE
@@ -960,73 +439,33 @@
                 GO TO 3000-VALIDATE-LINE-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *  POPULATE RATE DETAIL STRUCTURE FOR AUDIT AND SUBROUTINE USE   *
-      *----------------------------------------------------------------*
              MOVE HL-LINE-SRVC-DATE TO W-RATE-EFF-DATE.
              MOVE HL-DS-BASE-PMT-RATE TO W-RATE-AMOUNT.
              MOVE HL-DS-GAF TO W-RATE-ADJ-FACTOR.
 
 
-      *----------------------------------------------------------------*
-      *  UPDATE DAY SUMMARY TABLE USING THE LINE'S INFORMATION         *
-      *----------------------------------------------------------------*
              PERFORM 3500-LOAD-DAY-SUMMARY-TBL
                 THRU 3500-LOAD-DAY-SUMMARY-TBL-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *  INITIALIZE LINE RECORD IN WORKING STORAGE HOLD AREA           *
-      *  TO PREPARE FOR THE NEXT LINE                                  *
-      *----------------------------------------------------------------*
              INITIALIZE HL-SERVICE-LINE.
 
        3000-VALIDATE-LINE-EXIT.
            EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  CHECK THE VALUES OF THE IOCE FLAGS ASSIGNED TO THE LINE       *
-      *  FOR VALIDITY FOR PROCESSING THE LINE THROUGH THE FQHC PRICER  *
-      *                                                                *
-      ******************************************************************
        3100-CHECK-IOCE-FLAGS.
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY INVALID LINE ITEM ACTION FLAG VALUES & SET LINE     *
-      *   RETURN CODE TO 15 IF INVALID.                                *
-      *----------------------------------------------------------------*
-      *   "NON-COVERED":  LITEM-ACT-FLAG (LN-SUB) = '5'                *
-      *----------------------------------------------------------------*
              IF NON-COVERED
                 MOVE 15 TO O-LITEM-RETURN-CODE (LN-SUB)
                 GO TO 3100-CHECK-IOCE-FLAGS-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY VALID LINE ITEM DENIAL OR REJECTION FLAG VALUES &   *
-      *   SET LINE RETURN CODE TO 14 IF INVALID.                       *
-      *----------------------------------------------------------------*
-      *   "NOT-DENY-REJECT": I-LITEM-DENY-REJ-FLAG (LN-SUB) = '0'      *
-      *----------------------------------------------------------------*
              IF NOT NOT-DENY-REJECT
                 MOVE 14 TO O-LITEM-RETURN-CODE (LN-SUB)
                 GO TO 3100-CHECK-IOCE-FLAGS-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY VALID PAYMENT INDICATORS & SET LINE RETURN CODE TO  *
-      *   11 IF INVALID.                                               *
-      *----------------------------------------------------------------*
-      *   "TELEHEALTH": I-PYMT-IND (LN-SUB) = ' 2'                     *
-      *   "PAID-ENCOUNTER": I-PYMT-IND (LN-SUB) = '10'                 *
-      *   "NOT-PAID": I-PYMT-IND (LN-SUB) = '11'                       *
-      *   "NO-ADDTNL-PYMT": I-PYMT-IND (LN-SUB) = '12'                 *
-      *   "PAID-WITH-ADD-ON": I-PYMT-IND (LN-SUB) = '13'               *
-      *   "PAID-GFTF":        I-PYMT-IND (LN-SUB) = '14'               *
-      *----------------------------------------------------------------*
              IF NOT ( TELEHEALTH       OR
                       PAID-ENCOUNTER   OR
                       NOT-PAID         OR
@@ -1037,14 +476,6 @@
                 GO TO 3100-CHECK-IOCE-FLAGS-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY VALID PACKAGING FLAG VALUES & SET LINE RETURN CODE  *
-      *   TO 13 IF INVALID.                                            *
-      *----------------------------------------------------------------*
-      *   "NOT-PKG": I-PKG-FLAG (LN-SUB) = '0'                         *
-      *   "PKG-ENCOUNTER": I-PKG-FLAG (LN-SUB) = '5'                   *
-      *   "PKG-PREVENTIVE": I-PKG-FLAG (LN-SUB) = '6'                  *
-      *----------------------------------------------------------------*
              IF NOT ( NOT-PKG        OR
                       PKG-ENCOUNTER  OR
                       PKG-PREVENTIVE    )
@@ -1052,26 +483,11 @@
                 GO TO 3100-CHECK-IOCE-FLAGS-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY VALID PAYMENT METHOD FLAG VALUE AND SET LINE RETURN *
-      *   CODE TO 10 IF INVALID.                                       *
-      *----------------------------------------------------------------*
-      *   "FQHC-PPS-SERVICE": I-PYMT-METHOD-FLAG (LN-SUB) = '5'        *
-      *----------------------------------------------------------------*
              IF NOT FQHC-PPS-SERVICE
                 MOVE 10 TO O-LITEM-RETURN-CODE (LN-SUB)
                 GO TO 3100-CHECK-IOCE-FLAGS-EXIT.
 
 
-      *----------------------------------------------------------------*
-      *   IDENTIFY VALID COMPOSITE ADJUSTMENT FLAG VALUES & SET LINE   *
-      *   RETURN CODE TO 12 IF INVALID.                                *
-      *----------------------------------------------------------------*
-      *   "OTHER-LINE": I-COMP-ADJ-FLAG (LN-SUB) = '00'                *
-      *   "MEDICAL-LINE": I-COMP-ADJ-FLAG (LN-SUB) = '01'              *
-      *   "MENTAL-LINE": I-COMP-ADJ-FLAG (LN-SUB) = '02'               *
-      *   "MOD59-LINE": I-COMP-ADJ-FLAG (LN-SUB) = '03'                *
-      *----------------------------------------------------------------*
              IF NOT ( OTHER-LINE   OR
                       MEDICAL-LINE OR
                       MENTAL-LINE  OR
@@ -1082,90 +498,41 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  GET THE BASE RATE FOR THE LINE'S DATE OF SERVICE,             *
-      *  STORE IN DAY SUMMARY HOLD RECORD                              *
-      *                                                                *
-      ******************************************************************
        3200-GET-BASE-PMT-RATE.
 
-      *----------------------------------------------------------------*
-      * ACCEPT CURRENT ENTRY'S BASE RATE                               *
-      *----------------------------------------------------------------*
              MOVE BASE-PMT-RATE (BASE-INDX) TO HL-DS-BASE-PMT-RATE.
 
        3200-GET-BASE-PMT-RATE-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  GET THE GFTF FACTOR FOR THE LINE'S DATE OF SERVICE,           *
-      *  STORE IN DAY SUMMARY HOLD RECORD                              *
-      *                                                                *
-      ******************************************************************
        3220-GET-GFTF-PMT-RATE.
 
-      *----------------------------------------------------------------*
-      * ACCEPT CURRENT ENTRY'S GFTF RATE                               *
-      *----------------------------------------------------------------*
              MOVE GFTF-PMT-RATE (GFTF-INDX) TO HL-DS-BASE-PMT-RATE.
 
        3220-GET-GFTF-PMT-RATE-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  GET THE ADD-ON FACTOR FOR THE LINE'S DATE OF SERVICE,         *
-      *  STORE IN DAY SUMMARY HOLD RECORD                              *
-      *                                                                *
-      ******************************************************************
        3300-GET-ADD-ON-PMT-RATE.
 
-      *----------------------------------------------------------------*
-      * ACCEPT CURRENT ENTRY'S ADD-ON RATE                             *
-      *----------------------------------------------------------------*
              MOVE ADD-ON-PMT-RATE (ADD-INDX) TO HL-DS-ADD-ON-PMT-RATE.
 
        3300-GET-ADD-ON-PMT-RATE-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  GET THE GEOGRAPHIC ADJUSTMENT FACTOR (GAF) FOR THE LINE'S     *
-      *  DATE OF SERVICE, STORE IN DAY SUMMARY HOLD RECORD             *
-      *                                                                *
-      ******************************************************************
        3400-GET-GAF.
 
-      *----------------------------------------------------------------*
-      * START GAF TABLE SEARCH AT FIRST RECORD                         *
-      *----------------------------------------------------------------*
            SET GAF-INDX TO 1.
            SEARCH GAF-ENTRY VARYING GAF-INDX
 
-      *----------------------------------------------------------------*
-      * NO RECORD WITH THE CLAIM'S CARRIER-LOCALITY IS FOUND           *
-      *----------------------------------------------------------------*
               AT END
                  GO TO 3400-GET-GAF-EXIT
 
-      *----------------------------------------------------------------*
-      * FIRST RECORD WITH THE CLAIM'S CARRIER-LOCALITY IS FOUND        *
-      *----------------------------------------------------------------*
               WHEN GAF-CARRIER-LOC (GAF-INDX) = I-CARRIER-LOCALITY
                  SET GAF-INDX2 TO GAF-INDX
 
-      *----------------------------------------------------------------*
-      * GET GAF MOST RECENTLY EFFECTIVE FOR THE CARR-LOC & SRVC DATE   *
-      *----------------------------------------------------------------*
                      PERFORM 3410-GET-EFFECTIVE-GAF
                         THRU 3410-GET-EFFECTIVE-GAF-EXIT
                         VARYING GAF-INDX2 FROM GAF-INDX BY 1
@@ -1177,17 +544,8 @@
              EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      *  GET THE GEOGRAPHIC ADJUSTMENT FACTOR (GAF) FOR THE LINE'S     *
-      *  DATE OF SERVICE, STORE IN DAY SUMMARY HOLD RECORD             *
-      *                                                                *
-      ******************************************************************
        3410-GET-EFFECTIVE-GAF.
 
-      *----------------------------------------------------------------*
-      * ACCEPT CURRENT ENTRY'S GAF IF EFFECTIVE FOR LINE               *
-      *----------------------------------------------------------------*
              IF GAF-EFFDATE (GAF-INDX2) <= HL-LINE-SRVC-DATE
                 MOVE GAF-RATE (GAF-INDX2) TO HL-DS-GAF.
 
@@ -1195,64 +553,26 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  COLLECT AND SUMMARIZE INFORMATION FOR EACH DATE OF            *
-      *  SERVICE ON THE CLAIM (STORE IN DAY SUMMARY TABLE)             *
-      *                                                                *
-      ******************************************************************
-      *                                                                *
-      *  ORDER RECORDS BY DATE - EARLIEST TO LATEST DATE               *
-      *                                                                *
-      *  EACH VALID SERVICE LINE'S DATA IS USED TO UPDATE THE RECORD   *
-      *  IN THE DAY SUMMARY TABLE THAT CORRESPONDS TO THE LINE'S DATE  *
-      *  OF SERVICE.                                                   *
-      *                                                                *
-      ******************************************************************
        3500-LOAD-DAY-SUMMARY-TBL.
 
-      *----------------------------------------------------------------*
-      * ADD OR UPDATE DAY SUMMARY RECORD FOR LINE'S DATE OF SERVICE    *
-      *----------------------------------------------------------------*
              PERFORM 3510-SEARCH-DAY-SUM-TBL
                 THRU 3510-SEARCH-DAY-SUM-TBL-EXIT.
 
-      *----------------------------------------------------------------*
-      * INITIALIZE DAY SUMMARY HOLD RECORD                             *
-      *----------------------------------------------------------------*
              INITIALIZE HL-DAY-SUMMARY.
 
        3500-LOAD-DAY-SUMMARY-TBL-EXIT.
              EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      * DETERMINE WHETHER A NEW DAY SUMMARY TABLE RECORD SHOULD BE     *
-      * ADDED OR IF AN EXISTING RECORD MUST BE UPDATED                 *
-      *                                                                *
-      ******************************************************************
        3510-SEARCH-DAY-SUM-TBL.
 
-      *----------------------------------------------------------------*
-      * SEARCH DAY SUMMARY TABLE STARTING AT ENTRY #1                  *
-      *----------------------------------------------------------------*
              SET W-DS-INDX TO 1.
              SEARCH W-DAY-SUM-ENTRY VARYING W-DS-INDX
 
-      *----------------------------------------------------------------*
-      * IF THE SERVICE LINE'S DATE IS NOT ALREADY IN THE TABLE,        *
-      * ADD A NEW RECORD FOR THAT DAY                                  *
-      *----------------------------------------------------------------*
                 AT END
                    PERFORM 3520-ADD-ENTRY
                       THRU 3520-ADD-ENTRY-EXIT
 
-      *----------------------------------------------------------------*
-      * IF THE SERVICE LINE'S DATE IS ALREADY IN THE TABLE,            *
-      * UPDATE THE EXISTING RECORD FOR THAT DAY                        *
-      *----------------------------------------------------------------*
                 WHEN W-DS-DATE (W-DS-INDX) = HL-LINE-SRVC-DATE
                    PERFORM 3530-UPDATE-ENTRY
                       THRU 3530-UPDATE-ENTRY-EXIT.
@@ -1261,44 +581,21 @@
              EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      * INSERT THE NEW DAY SUMMARY TABLE RECORD IN THE CORRECT         *
-      * POSITION (EARLIEST TO LATEST DATE)                             *
-      *                                                                *
-      ******************************************************************
        3520-ADD-ENTRY.
 
-      *----------------------------------------------------------------*
-      * INCREASE THE TOTAL NUMBER OF TABLE RECORDS FOR NEW ENTRY       *
-      *----------------------------------------------------------------*
              ADD 1 TO W-DAY-SUM-MAX.
 
-      *----------------------------------------------------------------*
-      * MOVE TO THE NEW ENTRY POSITION (EMPTY RECORD)                  *
-      *----------------------------------------------------------------*
              SET W-DS-INDX TO W-DAY-SUM-MAX.
              INITIALIZE W-DAY-SUM-ENTRY (W-DS-INDX).
 
-      *----------------------------------------------------------------*
-      * DETERMINE WHERE THE NEW DAY SUMMARY TABLE ENTRY FOR THE        *
-      * CURRENT SERVICE LINE SHOULD BE ENTERED INTO THE TABLE          *
-      * ACCORDING TO ITS DATE - EARLIEST TO LATEST DATE                *
-      *----------------------------------------------------------------*
              PERFORM 3540-STAGE-ENTRY
                 THRU 3540-STAGE-ENTRY-EXIT
                   UNTIL W-DS-INDX = 1 OR
                      HL-LINE-SRVC-DATE NOT <
                        W-DS-DATE (W-DS-INDX - 1).
 
-      *----------------------------------------------------------------*
-      * SET THE DAY SUMMARY HOLD RECORD'S DATE TO THE LINE'S DATE      *
-      *----------------------------------------------------------------*
              MOVE HL-LINE-SRVC-DATE TO HL-DS-DATE.
 
-      *----------------------------------------------------------------*
-      * SET DAY'S FLAGS AND ACCUMULATE CHARGES USING LINE INFO.        *
-      *----------------------------------------------------------------*
              PERFORM 3550-UPDATE-FLAGS-CHARGES
                 THRU 3550-UPDATE-FLAGS-CHARGES-EXIT.
 
@@ -1306,22 +603,10 @@
            EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      * UPDATE THE EXISTING DAY SUMMARY TABLE RECORD WITH THE SAME     *
-      * DATE AS THE CURRENT SERVICE LINE                               *
-      *                                                                *
-      ******************************************************************
        3530-UPDATE-ENTRY.
 
-      *----------------------------------------------------------------*
-      * MOVE EXISTING DAY SUMMARY RECORD TO HOLD AREA                  *
-      *----------------------------------------------------------------*
              MOVE W-DAY-SUM-ENTRY (W-DS-INDX) TO HL-DAY-SUMMARY.
 
-      *----------------------------------------------------------------*
-      * SET DAY'S FLAGS AND ACCUMULATE CHARGES USING LINE INFO.        *
-      *----------------------------------------------------------------*
              PERFORM 3550-UPDATE-FLAGS-CHARGES
                 THRU 3550-UPDATE-FLAGS-CHARGES-EXIT.
 
@@ -1329,13 +614,6 @@
            EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      * MOVE THE EXISTING DAY SUMMARY TABLE RECORD WITH A LATER DATE   *
-      * DOWN ONE RECORD POSITION AND SET THE EMPTY RECORD FOR          *
-      * THE NEW ENTRY'S INDEX TO THE NEXT HIGHER RECORD POSITION.      *
-      *                                                                *
-      ******************************************************************
        3540-STAGE-ENTRY.
 
              MOVE W-DAY-SUM-ENTRY (W-DS-INDX - 1) TO
@@ -1346,19 +624,8 @@
              EXIT.
 
 
-      ******************************************************************
-      *                                                                *
-      * FOR THE CURRENT DAY SUMMARY TABLE RECORD, UPDATE THE LINE TYPE *
-      * PRESENT FLAGS AND ACCUMULATE CHARGES BASED ON THE CURRENT      *
-      * SERVICE LINE'S TYPE.  MOVE THE DAY SUMMARY HOLD RECORD TO THE  *
-      * DAY SUMMARY TABLE.                                             *
-      *                                                                *
-      ******************************************************************
        3550-UPDATE-FLAGS-CHARGES.
 
-      *----------------------------------------------------------------*
-      * MEDICAL VISIT LINE                                             *
-      *----------------------------------------------------------------*
              IF MEDICAL-LINE
                 COMPUTE HL-DS-TOT-MEDICAL-CHRGS =
                         HL-DS-TOT-MEDICAL-CHRGS +
@@ -1366,9 +633,6 @@
                 IF PAID-LINE
                    SET MEDICAL-PAID-LINE-PRESENT TO TRUE.
 
-      *----------------------------------------------------------------*
-      * MENTAL VISIT LINE                                              *
-      *----------------------------------------------------------------*
              IF MENTAL-LINE
                 COMPUTE HL-DS-TOT-MENTAL-CHRGS =
                         HL-DS-TOT-MENTAL-CHRGS +
@@ -1376,9 +640,6 @@
                 IF PAID-LINE
                    SET MENTAL-PAID-LINE-PRESENT TO TRUE.
 
-      *----------------------------------------------------------------*
-      * MEDICAL OR MENTAL VISIT LINE WITH MODIFIER '59'                *
-      *----------------------------------------------------------------*
              IF MOD59-LINE
                 COMPUTE HL-DS-TOT-MOD59-CHRGS =
                         HL-DS-TOT-MOD59-CHRGS +
@@ -1386,83 +647,43 @@
                 IF PAID-LINE
                    SET MOD59-PAID-LINE-PRESENT TO TRUE.
 
-      *----------------------------------------------------------------*
-      * QUALIFYING VISIT OR ANCILLARY SERVICE LINE                     *
-      *----------------------------------------------------------------*
              IF NO-ADDTNL-PYMT AND PKG-ENCOUNTER
                 SET OTHER-PKG-LINE-PRESENT TO TRUE.
 
-      *----------------------------------------------------------------*
-      * PREVENTIVE SERVICE LINE                                        *
-      *----------------------------------------------------------------*
              IF NO-ADDTNL-PYMT AND PKG-PREVENTIVE
                 SET PREVENTIVE-LINE-PRESENT TO TRUE
                 COMPUTE HL-DS-TOT-PREVENTIVE-CHRGS =
                         HL-DS-TOT-PREVENTIVE-CHRGS +
                         HL-COV-CHARGES.
 
-      *----------------------------------------------------------------*
-      * MOVE DAY SUMMARY RECORD IN HOLD AREA TO DAY SUMMARY TABLE      *
-      *----------------------------------------------------------------*
              MOVE HL-DAY-SUMMARY TO W-DAY-SUM-ENTRY (W-DS-INDX).
 
        3550-UPDATE-FLAGS-CHARGES-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  VALIDATE HCPCS CODE FOR FQHC VISIT TYPES                     *
-      *  PERFORM THRU RANGE INCLUDES INTERMEDIATE PARAGRAPHS WITH      *
-      *  VISIT-TYPE-SPECIFIC VALIDATION RULES                          *
-      *                                                                *
-      ******************************************************************
        3600-VALIDATE-HCPCS.
 
-      *----------------------------------------------------------------*
-      * INITIALIZE VALIDATION FLAG FOR THIS LINE                       *
-      *----------------------------------------------------------------*
              MOVE 'N' TO WS-HCPCS-VALID-FLAG.
 
-      *----------------------------------------------------------------*
-      * CHECK IF HCPCS IS A RECOGNIZED FQHC CODE FORMAT                *
-      * ALL VALID FQHC CODES START WITH 'G04' PREFIX                   *
-      *----------------------------------------------------------------*
              IF HL-HCPCS (1:3) NOT = 'G04'
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
 
-      ******************************************************************
-      * MEDICAL VISIT HCPCS VALIDATION                                 *
-      * NEW PATIENT (G0466), ESTABLISHED PATIENT (G0467),              *
-      * IPPE/AWV (G0468)                                               *
-      ******************************************************************
        3610-VALIDATE-MEDICAL-HCPCS.
 
-      *----------------------------------------------------------------*
-      * MEDICAL NEW PATIENT VISIT: REQUIRES AT LEAST 1 COVERED UNIT    *
-      *----------------------------------------------------------------*
              IF MEDICAL-NEW
                 IF HL-COV-UNITS >= 1
                    SET WS-HCPCS-IS-VALID TO TRUE
                 END-IF
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
-      *----------------------------------------------------------------*
-      * MEDICAL ESTABLISHED PATIENT VISIT: COVERED CHARGES MUST BE     *
-      * GREATER THAN ZERO                                              *
-      *----------------------------------------------------------------*
              IF MEDICAL-ESTAB
                 IF HL-COV-CHARGES > 0
                    SET WS-HCPCS-IS-VALID TO TRUE
                 END-IF
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
-      *----------------------------------------------------------------*
-      * INITIAL PREVENTIVE PHYSICAL EXAM (IPPE) OR ANNUAL WELLNESS     *
-      * VISIT (AWV): VALID ONLY WITH MODIFIER 33 OR REVENUE CODE 0770 *
-      *----------------------------------------------------------------*
              IF MEDICAL-IPPE-AWV
                 IF HL-MODIFIER-1 = '33' OR
                    HL-MODIFIER-2 = '33' OR
@@ -1472,16 +693,8 @@
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
 
-      ******************************************************************
-      * MENTAL HEALTH VISIT HCPCS VALIDATION                           *
-      * NEW PATIENT (G0469), ESTABLISHED PATIENT (G0470)               *
-      ******************************************************************
        3620-VALIDATE-MENTAL-HCPCS.
 
-      *----------------------------------------------------------------*
-      * MENTAL HEALTH NEW PATIENT: REQUIRES AT LEAST 1 COVERED UNIT   *
-      * AND SERVICE INDICATOR MUST NOT BE '00' (INFORMATIONAL)        *
-      *----------------------------------------------------------------*
              IF MENTAL-HEALTH-NEW
                 IF HL-COV-UNITS >= 1 AND
                    HL-SRVC-IND NOT = '00'
@@ -1489,11 +702,6 @@
                 END-IF
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
-      *----------------------------------------------------------------*
-      * MENTAL HEALTH ESTABLISHED PATIENT: COVERED CHARGES MUST BE    *
-      * GREATER THAN ZERO AND SERVICE DATE MUST BE ON OR AFTER THE    *
-      * FQHC PPS START DATE (REDUNDANT CHECK FOR MENTAL HEALTH ONLY)  *
-      *----------------------------------------------------------------*
              IF MENTAL-HEALTH-ESTAB
                 IF HL-COV-CHARGES > 0 AND
                    HL-LINE-SRVC-DATE >= W-FQHC-PPS-START-DATE
@@ -1502,62 +710,27 @@
                 GO TO 3699-VALIDATE-HCPCS-EXIT.
 
 
-      ******************************************************************
-      * CATCH-ALL FOR UNRECOGNIZED G04XX CODES                         *
-      ******************************************************************
        3630-VALIDATE-OTHER-HCPCS.
 
-      *----------------------------------------------------------------*
-      * ANY G04XX CODE NOT MATCHED ABOVE IS NOT A VALID FQHC CODE     *
-      * FLAG REMAINS 'N' (INVALID)                                    *
-      *----------------------------------------------------------------*
              CONTINUE.
 
        3699-VALIDATE-HCPCS-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * PROCESS EACH SERVICE LINE BASED ON ITS TYPE                    *
-      * SOME LINES WILL BE PAID, AND SOME WILL NOT                     *
-      *                                                                *
-      ******************************************************************
        4000-PROCESS-LINE.
 
-      *----------------------------------------------------------------*
-      * LINE RETURN CODE INDICATES LINE SHOULD NOT BE PROCESSED: STOP  *
-      *   (NON-COVERED/MA PLAN AMT ZERO/IOCE FLAG VALUE INVALID)       *
-      *----------------------------------------------------------------*
              IF O-LITEM-RETURN-CODE (LN-SUB) >= 10
                 GO TO 4000-PROCESS-LINE-EXIT.
 
-      *----------------------------------------------------------------*
-      * MOVE SERVICE LINE INPUT RECORD TO WORKING STORAGE HOLD AREA    *
-      *   (TO PROCESS LINE USING CONDITIONS AND WITHOUT SUBSCRIPTS)    *
-      *----------------------------------------------------------------*
              MOVE I-SERVICE-LINE (LN-SUB) TO HL-SERVICE-LINE.
 
-      *----------------------------------------------------------------*
-      * NON-PAID INFORMATIONAL LINE: SET LINE RETURN CODE              *
-      *   (FLU/PPV VACCINE ADMINISTRATION/TELEHEALTH)                  *
-      *----------------------------------------------------------------*
              IF NOT-PAID OR TELEHEALTH
                 MOVE 08 TO HL-LITEM-RETURN-CODE.
 
-      *----------------------------------------------------------------*
-      * NON-PAID PACKAGED LINE: SET LINE RETURN CODE                   *
-      *   (QUALIFYING VISIT/PREVENTIVE SERVICE/ANCILLARY SERVICE/OTHER)*
-      *----------------------------------------------------------------*
              IF NO-ADDTNL-PYMT AND (PKG-ENCOUNTER OR PKG-PREVENTIVE)
                 MOVE 09 TO HL-LITEM-RETURN-CODE.
 
-      *----------------------------------------------------------------*
-      * PAID LINE: FIND DAY SUMMARY RECORD, CALCULATE PAYMENT,         *
-      * CALCULATE COINSURANCE & REIMBURSEMENT, AND UPDATE CLAIM TOTALS *
-      *   (FQHC PER DIEM VISIT)                                        *
-      *----------------------------------------------------------------*
              IF PAID-LINE
                 PERFORM 4100-GET-DAY-SUM-REC
                    THRU 4100-GET-DAY-SUM-REC-EXIT
@@ -1575,47 +748,22 @@
                 END-IF
              END-IF.
 
-      *----------------------------------------------------------------*
-      *  MOVE LINE HOLD VARIABLE VALUES TO LINE OUTPUT RECORD          *
-      *----------------------------------------------------------------*
              MOVE HL-LINE-O TO O-LINE-LEVEL-OUTPUT (LN-SUB).
 
-      *----------------------------------------------------------------*
-      *  INITIALIZE ALL LINE VARIABLES IN WORKING STORAGE HOLD AREA    *
-      *  TO PREPARE FOR THE NEXT LINE                                  *
-      *----------------------------------------------------------------*
              INITIALIZE HOLD-LINE-LEVEL-ITEMS.
 
        4000-PROCESS-LINE-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * FOR EACH PAID LINE, GET THE RECORD IN THE DAY SUMMARY TABLE    *
-      * THAT CORRESPONDS TO THE LINE'S DATE OF SERVICE                 *
-      *                                                                *
-      ******************************************************************
        4100-GET-DAY-SUM-REC.
 
-      *----------------------------------------------------------------*
-      * SEARCH DAY SUMMARY TABLE STARTING AT ENTRY #1                  *
-      *----------------------------------------------------------------*
              SET W-DS-INDX TO 1.
              SEARCH W-DAY-SUM-ENTRY VARYING W-DS-INDX
 
-      *----------------------------------------------------------------*
-      * IF THE SERVICE LINE'S DATE IS NOT FOUND IN THE TABLE, LINE     *
-      * PAYMENT CANNOT BE CALCULATED                                   *
-      *----------------------------------------------------------------*
                 AT END
                    GO TO 4100-GET-DAY-SUM-REC-EXIT
 
-      *----------------------------------------------------------------*
-      * IF THE SERVICE LINE'S DATE IS FOUND IN THE TABLE, MOVE THE     *
-      * DAY RECORD TO THE HOLD AREA                                    *
-      *----------------------------------------------------------------*
                 WHEN W-DS-DATE (W-DS-INDX) = HL-LINE-SRVC-DATE
                    MOVE W-DAY-SUM-ENTRY (W-DS-INDX) TO
                    HL-DAY-SUMMARY.
@@ -1624,26 +772,13 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * FOR EACH PAID LINE, CALCULATE THE LINE PAYMENT BASED ON THE    *
-      * LINE TYPE, SET LINE RETURN CODE                                *
-      *                                                                *
-      ******************************************************************
        4200-CALC-LINE-PYMT.
 
-      *----------------------------------------------------------------*
-      * CALCULATE PPS RATE FOR LINE WITH NO ADD-ON PAYMENT             *
-      *----------------------------------------------------------------*
              IF PAID-ENCOUNTER OR PAID-GFTF
                 COMPUTE HL-PPS-RATE ROUNDED =
                         HL-DS-BASE-PMT-RATE * HL-DS-GAF.
 
 
-      *----------------------------------------------------------------*
-      * CALCULATE PPS RATE FOR LINE WITH ADD-ON PAYMENT                *
-      *----------------------------------------------------------------*
              IF PAID-WITH-ADD-ON
                 COMPUTE HL-PPS-RATE-PRE-ADD-ON ROUNDED =
                         HL-DS-BASE-PMT-RATE * HL-DS-GAF
@@ -1653,11 +788,6 @@
                         HL-PPS-RATE-PRE-ADD-ON - HL-PPS-RATE.
 
 
-      *----------------------------------------------------------------*
-      * APPLY CALCULATION FACTOR THRESHOLD CHECK                       *
-      * IF PPS RATE EXCEEDS THE FQHC-CALC THRESHOLD AND OVERRIDE IS   *
-      * ENABLED, CAP THE RATE AT THE THRESHOLD VALUE                   *
-      *----------------------------------------------------------------*
              IF FQHC-CALC-OVERRIDE-ON
                 IF HL-PPS-RATE > FQHC-CALC-THRESHOLD
                    MOVE FQHC-CALC-THRESHOLD TO HL-PPS-RATE
@@ -1665,14 +795,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      *                      DEAD CODE BRANCH                          *
-      * GFTF-CLAIM WAS SET TO TRUE UPSTREAM IN 3000-VALIDATE-LINE     *
-      * WHEN PAID-GFTF IS DETECTED.  THIS CONDITION IS ALWAYS FALSE   *
-      * FOR GFTF CLAIMS BECAUSE GFTF-CLAIM IS ALWAYS TRUE BY THE      *
-      * TIME THIS PARAGRAPH EXECUTES.  THE OVERRIDE WOULD APPLY A     *
-      * 15% INCREASE TO THE PPS RATE, BUT THIS PATH NEVER EXECUTES.   *
-      *----------------------------------------------------------------*
              IF PAID-GFTF
                 SET GFTF-CLAIM TO TRUE
                 IF NOT GFTF-CLAIM
@@ -1683,16 +805,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      *                  COMMENTED-OUT FY2017 LOGIC                    *
-      *----------------------------------------------------------------*
-      * FY2017 RATE ADJUSTMENT (SUPERSEDED BY FY2018 LOGIC)            *
-      * THE FOLLOWING CALCULATION APPLIED A 2.5% ANNUAL INCREASE       *
-      * TO THE BASE PAYMENT RATE AND CAPPED PPS RATES ABOVE $250.00   *
-      * BY SUBTRACTING A FIXED HIGH-COST ADJUSTMENT OF $12.50.        *
-      * THIS WAS REPLACED WHEN CMS ADOPTED THE MEI-BASED UPDATE       *
-      * FACTOR FOR FY2018 FORWARD.                                     *
-      *----------------------------------------------------------------*
       *            COMPUTE HL-PPS-RATE ROUNDED =
       *                    HL-DS-BASE-PMT-RATE * 1.025 * HL-DS-GAF.
       *            IF HL-PPS-RATE > 250.00
@@ -1705,26 +817,15 @@
       *               COMPUTE HL-LITEM-ADD-ON-PYMT =
       *                       HL-PPS-RATE-PRE-ADD-ON - HL-PPS-RATE
       *            END-IF.
-      *----------------------------------------------------------------*
 
 
-      *----------------------------------------------------------------*
-      * MA PLAN CLAIM LINE:                                            *
-      *   LINE PAYMENT = SUPPLEMENTAL/WRAP-AROUND PAYMENT              *
-      *----------------------------------------------------------------*
              IF MA-CLAIM AND MA-CLAIM-REV
 
-      *----------------------------------------------------------------*
-      *   SUPPLEMENTAL/WRAP AROUND PAYMENT MADE                        *
-      *----------------------------------------------------------------*
                 IF HL-PPS-RATE > I-MA-PLAN-AMT
                    COMPUTE HL-LITEM-PYMT =
                            HL-PPS-RATE - I-MA-PLAN-AMT
                    MOVE 06 TO HL-LITEM-RETURN-CODE
 
-      *----------------------------------------------------------------*
-      *   NO SUPPLEMENTAL/WRAP AROUND PAYMENT MADE                     *
-      *----------------------------------------------------------------*
                 ELSE
                    MOVE 0  TO HL-LITEM-PYMT
                    MOVE 07 TO HL-LITEM-RETURN-CODE
@@ -1733,10 +834,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * MEDICAL NON-MA PLAN CLAIM LINE:                                *
-      *   LINE PAYMENT IS LESSOR OF PPS RATE AND DAY'S MEDICAL CHARGES *
-      *----------------------------------------------------------------*
              IF MEDICAL-LINE
                 IF HL-DS-TOT-MEDICAL-CHRGS < HL-PPS-RATE
                    MOVE HL-DS-TOT-MEDICAL-CHRGS TO HL-LITEM-PYMT
@@ -1746,10 +843,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * MENTAL NON-MA PLAN CLAIM LINE:                                 *
-      *   LINE PAYMENT IS LESSOR OF PPS RATE AND DAY'S MENTAL CHARGES  *
-      *----------------------------------------------------------------*
              IF MENTAL-LINE
                 IF HL-DS-TOT-MENTAL-CHRGS < HL-PPS-RATE
                    MOVE HL-DS-TOT-MENTAL-CHRGS TO HL-LITEM-PYMT
@@ -1759,10 +852,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * MODIFIER 59 NON-MA PLAN CLAIM LINE:                            *
-      *   LINE PAYMENT IS LESSOR OF PPS RATE AND DAY'S MOD 59 CHARGES  *
-      *----------------------------------------------------------------*
              IF MOD59-LINE
                 IF HL-DS-TOT-MOD59-CHRGS < HL-PPS-RATE
                    MOVE HL-DS-TOT-MOD59-CHRGS TO HL-LITEM-PYMT
@@ -1772,17 +861,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * SET LINE RETURN CODE FOR NON-MA PLAN CLAIM LINES               *
-      *     01 - LINE PAYMENT IS THE PPS RATE                          *
-      *     05 - LINE PAYMENT IS THE PPS RATE WITH ADD-ON PAYMENT      *
-      *     02 - LINE PAYMENT IS THE DAY'S CHARGES FOR ITS VISIT TYPE  *
-      *          ZERO OUT ADD-ON PAYMENT IF CHARGES USED               *
-      *     21 - LINE PAYMENT BASED ON GRANDFATHERED TRIBAL FQHC (GFTF)*
-      *          PAYMENT                                               *
-      *     22 - LINE PAYMENT BASED ON GRANDFATHERED TRIBAL FQHC (GFTF)*
-      *          SUBMITTED CHARGES                                     *
-      *----------------------------------------------------------------*
              IF PAID-ENCOUNTER
                 IF HL-LITEM-PYMT = HL-PPS-RATE
                    MOVE 01 TO HL-LITEM-RETURN-CODE
@@ -1815,62 +893,28 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * CALL GEOGRAPHIC ADJUSTMENT SUBROUTINE (FQHCADJ) TO APPLY      *
-      * PROVIDER-SPECIFIC ADJUSTMENTS TO THE CALCULATED PPS RATE.      *
-      * THE SUBROUTINE IS RESOLVED DYNAMICALLY VIA WS-CALC-PROGRAM.   *
-      *                                                                *
-      ******************************************************************
        4210-APPLY-GEO-ADJUSTMENT.
 
-      *----------------------------------------------------------------*
-      * POPULATE RATE DETAIL WITH CURRENT LINE PAYMENT VALUES          *
-      *----------------------------------------------------------------*
              MOVE HL-LINE-SRVC-DATE TO W-RATE-EFF-DATE.
              MOVE HL-PPS-RATE       TO W-RATE-AMOUNT.
              MOVE HL-DS-GAF         TO W-RATE-ADJ-FACTOR.
 
-      *----------------------------------------------------------------*
-      * BUILD AUDIT LOG ENTRY USING FLAT RATE BUFFER                   *
-      * (REDEFINES ALLOWS STRING OPERATION ON STRUCTURED DATA)         *
-      *----------------------------------------------------------------*
              STRING W-AUDIT-LABEL DELIMITED BY SIZE
                     W-RATE-FLAT   DELIMITED BY SIZE
                     INTO W-AUDIT-LOG-LINE.
 
-      *----------------------------------------------------------------*
-      * DYNAMICALLY CALL THE GEOGRAPHIC ADJUSTMENT SUBROUTINE          *
-      * FQHCADJ APPLIES RURAL/URBAN AND HIGH-VOLUME ADJUSTMENTS       *
-      *----------------------------------------------------------------*
              MOVE 'FQHCADJ' TO WS-CALC-PROGRAM.
              CALL WS-CALC-PROGRAM USING W-RATE-DETAIL
                                         OUTPUT-RECORD.
 
-      *----------------------------------------------------------------*
-      * RETRIEVE THE ADJUSTED RATE FROM THE RATE DETAIL STRUCTURE      *
-      * (SUBROUTINE MODIFIES W-RATE-AMOUNT IN PLACE)                  *
-      *----------------------------------------------------------------*
              MOVE W-RATE-AMOUNT TO HL-PPS-RATE.
 
        4210-APPLY-GEO-ADJUSTMENT-EXIT.
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * FOR EACH PAID LINE, DETERMINE HOW TO CALCULATE COINSURANCE     *
-      * BASED ON THE DAY STATISTICS AND LINE TYPE, CALCULATE MEDICARE  *
-      * REIMBURSEMENT, AND SET LINE RETURN CODE                        *
-      *                                                                *
-      ******************************************************************
        4300-CALC-COIN-REIM.
 
-      *----------------------------------------------------------------*
-      * MA PLAN CLAIM LINE                                             *
-      *----------------------------------------------------------------*
              IF MA-CLAIM AND MA-CLAIM-REV
                 MOVE 0 TO HL-LITEM-COIN
                 MOVE HL-LITEM-PYMT TO HL-LITEM-REIM
@@ -1878,18 +922,12 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * NO PREVENTIVE SERVICES ON THE DAY (ANY NON-MA CLAIM LINE)      *
-      *----------------------------------------------------------------*
              IF NOT PREVENTIVE-LINE-PRESENT
                 PERFORM 4320-STANDARD-COIN
                    THRU 4320-STANDARD-COIN-EXIT
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * ONLY PREVENTIVE SERVICES ON THE DAY (ANY NON-MA CLAIM LINE)    *
-      *----------------------------------------------------------------*
              IF PREVENTIVE-LINE-PRESENT AND
                 NOT OTHER-PKG-LINE-PRESENT
 
@@ -1898,9 +936,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * SOME PREVENTIVE SERVICES ON THE DAY (ANY NON-MA CLAIM LINE)    *
-      *----------------------------------------------------------------*
              IF PREVENTIVE-LINE-PRESENT AND
                 OTHER-PKG-LINE-PRESENT
 
@@ -1909,9 +944,6 @@
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * CALCULATE LINE MEDICARE REIMBURSEMENT                          *
-      *----------------------------------------------------------------*
              COMPUTE HL-LITEM-REIM =
                      HL-LITEM-PYMT - HL-LITEM-COIN.
 
@@ -1919,14 +951,6 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * CALCULATE STANDARD COINSURANCE                                 *
-      * FOR LINE WITH NO ASSOCIATED PREVENTIVE SERVICE(S)              *
-      *   20% COINSURANCE                                              *
-      *                                                                *
-      ******************************************************************
        4320-STANDARD-COIN.
 
              COMPUTE HL-LITEM-COIN ROUNDED =
@@ -1936,14 +960,6 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * CALCULATE COINSURANCE FOR LINE WITH ONLY PREVENTIVE SERVICE(S) *
-      * ON THE SAME DAY                                                *
-      *   0%   COINSURANCE                                             *
-      *                                                                *
-      ******************************************************************
        4330-ALL-PREVENTIVE.
 
              MOVE 0 TO HL-LITEM-COIN.
@@ -1960,33 +976,14 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * DETERMINE COINSURANCE CALCULATION FOR LINE WITH SOME           *
-      * PREVENTIVE PREVENTIVE SERVICE(S) AND SOME OTHER SERVICES ON    *
-      * THE SAME DAY                                                   *
-      *                                                                *
-      ******************************************************************
        4340-SOME-PREVENTIVE.
 
-      *----------------------------------------------------------------*
-      * LINE SHOULD NOT BE ADJUSTED FOR PREVENTIVE CHARGES:            *
-      * - MENTAL LINE WITH MEDICAL PAID LINE ON SAME DAY               *
-      * - MOD 59 LINE WITH MEDICAL OR MENTAL PAID LINE ON SAME DAY     *
-      *----------------------------------------------------------------*
              IF (MENTAL-LINE AND MEDICAL-PAID-LINE-PRESENT) OR
                 (MOD59-LINE AND (MEDICAL-PAID-LINE-PRESENT OR
                  MENTAL-PAID-LINE-PRESENT))
                 PERFORM 4320-STANDARD-COIN
                    THRU 4320-STANDARD-COIN-EXIT
 
-      *----------------------------------------------------------------*
-      * LINE SHOULD BE ADJUSTED FOR PREVENTIVE CHARGES:                *
-      * - MEDICAL LINE                                                 *
-      * - MENTAL LINE WITH NO PAID MEDICAL LINE ON SAME DAY            *
-      * - MOD 59 LINE WITH NO PAID MEDICAL OR MENTAL LINE ON SAME DAY  *
-      *----------------------------------------------------------------*
              ELSE
                 PERFORM 4341-ADJ-FOR-PREVENTIVE
                    THRU 4341-ADJ-FOR-PREVENTIVE-EXIT
@@ -1996,20 +993,8 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * CALCULATE COINSURANCE FOR LINE WITH PREVENTIVE SERVICE(S)      *
-      * ASSOCIATED WITH IT                                             *
-      *   0%   COINSURANCE                                             *
-      *                                                                *
-      ******************************************************************
        4341-ADJ-FOR-PREVENTIVE.
 
-      *----------------------------------------------------------------*
-      * LINE PAYMENT EXCEEDS PREVENTIVE CHARGES:                       *
-      *   ADJUST COINSURANCE FOR PREVENTIVE CHARGES                    *
-      *----------------------------------------------------------------*
              IF HL-LITEM-PYMT > HL-DS-TOT-PREVENTIVE-CHRGS
 
                 COMPUTE HL-BASE-COIN-AMT ROUNDED =
@@ -2018,18 +1003,11 @@
                 COMPUTE HL-LITEM-COIN ROUNDED =
                         HL-BASE-COIN-AMT * W-COIN-RATE
 
-      *----------------------------------------------------------------*
-      * LINE PAYMENT LESS THAN OR EQUAL TO PREVENTIVE CHARGES:         *
-      *   0% COINSURANCE                                               *
-      *----------------------------------------------------------------*
              ELSE
                 MOVE 0 TO HL-LITEM-COIN
              END-IF.
 
 
-      *----------------------------------------------------------------*
-      * SET LINE RETURN CODE TO INDICATE PREVENTIVE SERVICE IS PRESENT *
-      *----------------------------------------------------------------*
              IF HL-LITEM-RETURN-CODE = 01 OR 05
                 MOVE 03 TO HL-LITEM-RETURN-CODE
              END-IF.
@@ -2042,13 +1020,6 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      * UPDATE CLAIM PAYMENT, COINSURANCE, AND REIMBURSEMENT WITH      *
-      * LINE VALUES (ACCUMULATE)                                       *
-      *                                                                *
-      ******************************************************************
        4400-UPDATE-CLAIM-TOTALS.
 
              COMPUTE HC-TOT-CLM-PYMT =
@@ -2064,16 +1035,6 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *                     END OF CLAIM PROCESSING                    *
-      *                                                                *
-      * - MOVE CLAIM LEVEL VARIABLE VALUES FROM THE HOLD AREA TO THE   *
-      *   OUTPUT RECORD.                                               *
-      * - INITIALIZE ALL CLAIM LEVEL HOLD VARIABLES                    *
-      *                                                                *
-      ******************************************************************
        5000-END-PRICE-RTN.
 
              MOVE HC-CLAIM-O TO O-CLAIM-LEVEL-OUTPUT.
@@ -2083,41 +1044,18 @@
              EXIT.
 
 
-
-      ******************************************************************
-      *                                                                *
-      *  ERROR RECOVERY SECTION                                        *
-      *  HANDLES VALIDATION ERRORS DURING LINE PROCESSING BY           *
-      *  LOGGING THE ERROR TYPE AND COUNT, THEN FALLING THROUGH        *
-      *  TO THE VALIDATE-LINE EXIT.                                    *
-      *                                                                *
-      *  THIS SECTION USES GO TO AND PARAGRAPH FALL-THROUGH RATHER    *
-      *  THAN PERFORM, SO CONTROL FLOWS SEQUENTIALLY FROM             *
-      *  6000 -> 6010 -> 6020 -> 3000-VALIDATE-LINE-EXIT.             *
-      *                                                                *
-      ******************************************************************
        6000-ERROR-HANDLER.
 
-      *----------------------------------------------------------------*
-      * SET ERROR TYPE TO SYSTEM ERROR IF NOT ALREADY CLASSIFIED       *
-      *----------------------------------------------------------------*
              IF WS-ERROR-TYPE = SPACES
                 MOVE 'E' TO WS-ERROR-TYPE.
 
        6010-LOG-ERROR.
 
-      *----------------------------------------------------------------*
-      * INCREMENT ERROR COUNTER FOR CLAIM-LEVEL ERROR TRACKING         *
-      * IF ERROR COUNT EXCEEDS 99 FOR A SINGLE CLAIM, CAP AT 99       *
-      *----------------------------------------------------------------*
              ADD 1 TO WS-ERROR-COUNT.
              IF WS-ERROR-COUNT > 99
                 MOVE 99 TO WS-ERROR-COUNT.
 
        6020-ERROR-HANDLER-EXIT.
 
-      *----------------------------------------------------------------*
-      * CLEAN UP LINE HOLD AREA AND CONTINUE TO NEXT LINE              *
-      *----------------------------------------------------------------*
              INITIALIZE HL-SERVICE-LINE.
              GO TO 3000-VALIDATE-LINE-EXIT.

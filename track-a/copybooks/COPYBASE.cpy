@@ -1,14 +1,3 @@
-      *******************************************************
-      *              BASE PAYMENT RATE COPYBOOK             *
-      *            FOR FQHC PPS PRICER (COPYBASE)           *
-      *-----------------------------------------------------*
-      *                                                     *
-      *       VARIABLES: EFFECTIVE DATE (YYYYMMDD)          *
-      *                  BASE PAYMENT RATE                  *
-      *                                                     *
-      *       SORTED BY EFFECTIVE DATE, ASCENDING ORDER     *
-      *                                                     *
-      *******************************************************
        01  W-BASE-FILLS.
            03                          PIC X(30)   VALUE
                '201410010015885201601010016060'.

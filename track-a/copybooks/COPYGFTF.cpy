@@ -1,14 +1,3 @@
-      *******************************************************
-      *              GFTF PAYMENT RATE COPYBOOK             *
-      *            FOR FQHC PPS PRICER (COPYGFTF)           *
-      *-----------------------------------------------------*
-      *                                                     *
-      *       VARIABLES: EFFECTIVE DATE (YYYYMMDD)          *
-      *                  GFTF PAYMENT RATE                  *
-      *                                                     *
-      *       SORTED BY EFFECTIVE DATE, ASCENDING ORDER     *
-      *                                                     *
-      *******************************************************
        01  W-GFTF-FILLS.
            03                          PIC X(30)   VALUE
                '201601010032400201701010034900'.

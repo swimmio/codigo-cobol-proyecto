@@ -1,23 +1,3 @@
-      *******************************************************
-      *         GEOGRAPHIC ADJ FACTOR (GAF) COPYBOOK        *
-      *            FOR FQHC PPS PRICER (COPYGAF)            *
-      *-----------------------------------------------------*
-      *  VERSION 2018.2                                     *
-      *  TO BE USED WITH FQHCCAL VERSION 2018.2             *
-      *  RATES REVISED FOR THE 2018 EXTENDERS               *
-      *  LEGISLATION (WORK GPCI FLOOR EXTENDER)             *
-      *  AND NEW CARRIER NUMBERS                            *
-      *  EFFECTIVE 1/1/18 - 12/31/18                        *
-      *-----------------------------------------------------*
-      *                                                     *
-      *       VARIABLES: CARRIER-LOCALITY                   *
-      *                  EFFECTIVE DATE (YYYYMMDD)          *
-      *                  GEOGRAPHIC ADJ FACTOR (GAF)        *
-      *                                                     *
-      *       SORTED BY CARRIER-LOCALITY AND EFFECTIVE      *
-      *       DATE, ASCENDING ORDER                         *
-      *                                                     *
-      *******************************************************
        01  W-GAF-FILLS.
            03                          PIC X(40)   VALUE
                '0111203201410010115401112032015010101165'.

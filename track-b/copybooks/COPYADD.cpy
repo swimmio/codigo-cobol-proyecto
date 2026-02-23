@@ -1,14 +1,3 @@
-      *******************************************************
-      *            ADD-ON PAYMENT RATE COPYBOOK             *
-      *            FOR FQHC PPS PRICER (COPYADD)            *
-      *-----------------------------------------------------*
-      *                                                     *
-      *       VARIABLES: EFFECTIVE DATE (YYYYMMDD)          *
-      *                  ADD-ON PAYMENT RATE                *
-      *                                                     *
-      *       SORTED BY EFFECTIVE DATE, ASCENDING ORDER     *
-      *                                                     *
-      *******************************************************
        01  W-ADD-FILLS.
            03                          PIC X(14)   VALUE
                '20141001013416'.
