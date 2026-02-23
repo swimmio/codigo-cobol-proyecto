@@ -1,0 +1,9 @@
+{
+    "repo_id": "Z2l0aHViJTNBJTNBY29ib2wtYnJlLXNvdXJjZSUzQSUzQXN3aW1taW8=",
+    "skip_self_explanatory_check": true,
+    "should_cache_business_rules": true,
+    "should_cache_section_diagrams": true,
+    "should_cache_doc_generation": true,
+    "should_cache_function_summaries": true,
+    "should_split_flow_docs": false
+}
